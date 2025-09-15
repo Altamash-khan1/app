@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Prediction Result</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        body.dark {
+            color: #ecf0f1;
+            background: linear-gradient(135deg, #1e272e 0%, #2f3640 100%);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        body.dark .container {
+            background: #111417;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header h2 {
+            font-size: 1.2em;
+            opacity: 0.9;
+            font-weight: 400;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .charts-container {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            margin: 30px 0;
+        }
+
+        .chart-section {
+            flex: 1;
+            min-width: 400px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        body.dark .chart-section {
+            background: #0e1114;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .chart-header h3 {
+            color: #2c3e50;
+            font-size: 1.3em;
+            font-weight: 600;
+        }
+
+        .chart-btn {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(52, 152, 219, 0.3);
+        }
+
+        .chart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(52, 152, 219, 0.4);
+        }
+
+        .chart-container {
+            border: 1px solid #e9ecef;
+            padding: 15px;
+            border-radius: 8px;
+            background: linear-gradient(180deg, #ffffff 0%, #fafbff 100%);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+        }
+
+        body.dark .chart-container {
+            border: 1px solid rgba(255,255,255,0.08);
+            background: linear-gradient(180deg, #0b0e11 0%, #0e1217 100%);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+        }
+
+        #stockChartContainer, #rsiChartContainer {
+            height: 480px;
+        }
+        #rsiChartContainer {
+            height: 320px;
+        }
+        #volumeChartContainer {
+            height: 220px;
+        }
+
+        .stats-container {
+            display: flex;
+            gap: 30px;
+            margin: 30px 0 0 0;
+            flex-wrap: wrap;
+        }
+
+        .stats-section {
+            flex: 1;
+            min-width: 300px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        body.dark .stats-section {
+            background: #0f1418;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .stats-section h2 {
+            color: #2c3e50;
+            font-size: 1.4em;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-weight: 600;
+        }
+        body.dark .stats-section h2 {
+            color: #e6edf3;
+            border-bottom-color: #4aa3ff;
+        }
+
+        .stats-section h3 {
+            color: #34495e;
+            font-size: 1.1em;
+            margin: 15px 0 10px 0;
+            font-weight: 500;
+        }
+        body.dark .stats-section h3 { color: #c9d1d9; }
+
+        .stats-section p {
+            margin: 10px 0;
+            font-size: 1em;
+            color: #555;
+        }
+        body.dark .stats-section p { color: #b3c0cc; }
+
+        .stats-section ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .stats-section li {
+            background: white;
+            margin: 8px 0;
+            padding: 12px 15px;
+            border-radius: 6px;
+            border-left: 4px solid #3498db;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: transform 0.2s ease;
+        }
+
+        body.dark .stats-section li {
+            background: #0b0f13;
+            border-left-color: #4aa3ff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+            color: #c9d1d9;
+        }
+
+        .stats-section li:hover {
+            transform: translateX(5px);
+        }
+
+        .fundamentals-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            margin-top: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        body.dark .fundamentals-section {
+            background: #0f1418;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .fundamentals-section h2 {
+            color: #2c3e50;
+            font-size: 1.4em;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #e74c3c;
+            font-weight: 600;
+        }
+        body.dark .fundamentals-section h2 {
+            color: #e6edf3;
+            border-bottom-color: #ff6b6b;
+        }
+
+        .fundamentals-section ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .fundamentals-section li {
+            background: white;
+            margin: 8px 0;
+            padding: 12px 15px;
+            border-radius: 6px;
+            border-left: 4px solid #e74c3c;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: transform 0.2s ease;
+        }
+        body.dark .fundamentals-section li {
+            background: #0b0f13;
+            border-left-color: #ff6b6b;
+            color: #c9d1d9;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+        }
+        body.dark .fundamentals-section a { color: #ff8585; }
+
+        .fundamentals-section li:hover {
+            transform: translateX(5px);
+        }
+
+        .back-btn {
+            display: inline-block;
+            margin-top: 30px;
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+            text-decoration: none;
+            border-radius: 25px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.3);
+        }
+
+        .back-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(231, 76, 60, 0.4);
+            text-decoration: none;
+            color: white;
+        }
+
+        .prediction-highlight {
+            background: linear-gradient(135deg, #27ae60, #2ecc71);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(46, 204, 113, 0.3);
+        }
+
+        .prediction-highlight h2 {
+            font-size: 1.5em;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .charts-container, .stats-container {
+                flex-direction: column;
+            }
+            
+            .chart-section, .stats-section {
+                min-width: 100%;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            body {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
+                <div>
+                    <h1>Prediction for {{ stock }}</h1>
+                    <h2>Model Used: {{ model_choice }}</h2>
+                </div>
+                <div style="display: flex; gap: 15px; align-items: center;">
+                    {% if current_user.is_authenticated %}
+                        <span style="color: #fff; font-weight: 500;">{{ current_user.username }}</span>
+                        <a href="{{ url_for('logout') }}" style="color: #fff; text-decoration: none; padding: 8px 16px; background: rgba(255,255,255,0.2); border-radius: 20px; transition: all 0.3s ease;">Logout</a>
+                    {% endif %}
+                    <button id="themeToggle" class="chart-btn" style="background: rgba(255,255,255,0.2);">Dark Mode</button>
+                </div>
+            </div>
+            <div class="prediction-highlight">
+                <h2>Predicted Closing Price: ₹{{ "%.2f" % predicted_price }}</h2>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- Charts Container -->
+            <div class="charts-container">
+                <!-- Stock Chart -->
+                <div class="chart-section">
+                    <div class="chart-header">
+                        <h3>Stock Price Chart</h3>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <label style="display:flex; align-items:center; gap:6px; color:#2c3e50; background: rgba(0,0,0,0.04); padding:6px 10px; border-radius:16px;">
+                                <input type="checkbox" id="toggleBB"> Bollinger Bands
+                            </label>
+                            <label style="display:flex; align-items:center; gap:6px; color:#2c3e50; background: rgba(0,0,0,0.04); padding:6px 10px; border-radius:16px;">
+                                <input type="checkbox" id="toggleMACD"> MACD
+                            </label>
+                            <button onclick="toggleChart('stockChart')" id="stockChartBtn" class="chart-btn">Minimize</button>
+                            <button onclick="resetZoom('stockChart')" class="chart-btn" style="background: linear-gradient(135deg, #16a085, #1abc9c);">Reset Zoom</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <div id="stockChartContainer">
+                            <canvas id="stockChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Volume Chart -->
+                <div class="chart-section">
+                    <div class="chart-header">
+                        <h3>Volume</h3>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <button onclick="toggleChart('volumeChart')" id="volumeChartBtn" class="chart-btn">Minimize</button>
+                            <button onclick="resetZoom('volumeChart')" class="chart-btn" style="background: linear-gradient(135deg, #16a085, #1abc9c);">Reset Zoom</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <div id="volumeChartContainer">
+                            <canvas id="volumeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RSI Chart -->
+                <div class="chart-section">
+                    <div class="chart-header">
+                        <h3>RSI Chart</h3>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <button onclick="toggleChart('rsiChart')" id="rsiChartBtn" class="chart-btn">Minimize</button>
+                            <button onclick="resetZoom('rsiChart')" class="chart-btn" style="background: linear-gradient(135deg, #16a085, #1abc9c);">Reset Zoom</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <div id="rsiChartContainer">
+                            <canvas id="rsiChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MACD Chart (toggle) -->
+                <div class="chart-section" id="macdSection" style="display:none;">
+                    <div class="chart-header">
+                        <h3>MACD</h3>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <button onclick="toggleChart('macdChart')" id="macdChartBtn" class="chart-btn">Minimize</button>
+                            <button onclick="resetZoom('macdChart')" class="chart-btn" style="background: linear-gradient(135deg, #16a085, #1abc9c);">Reset Zoom</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <div id="macdChartContainer">
+                            <canvas id="macdChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats and Corporate Actions side by side -->
+            <div class="stats-container">
+                <!-- Stock Statistics -->
+                <div class="stats-section">
+                    <h2>Stock Statistics</h2>
+                    <p>
+                        <strong>Last:</strong> ₹{{ '%.2f' % ohlc.close if ohlc.close is not none else 'N/A' }}
+                        &nbsp;|&nbsp; <strong>Change %:</strong> {{ '%.2f' % ohlc.change_pct if ohlc.change_pct is not none else 'N/A' }}%
+                    </p>
+                    <p>
+                        <strong>Open:</strong> ₹{{ '%.2f' % ohlc.open if ohlc.open is not none else 'N/A' }}
+                        &nbsp;|&nbsp; <strong>High:</strong> ₹{{ '%.2f' % ohlc.high if ohlc.high is not none else 'N/A' }}
+                    </p>
+                    <p>
+                        <strong>Low:</strong> ₹{{ '%.2f' % ohlc.low if ohlc.low is not none else 'N/A' }}
+                        &nbsp;|&nbsp; <strong>Volume:</strong> {{ ohlc.volume if ohlc.volume is not none else 'N/A' }}
+                    </p>
+                    <p>
+                        <strong>52W High:</strong> ₹{{ '%.2f' % ohlc.high_52w if ohlc.high_52w is not none else 'N/A' }}
+                        &nbsp;|&nbsp; <strong>52W Low:</strong> ₹{{ '%.2f' % ohlc.low_52w if ohlc.low_52w is not none else 'N/A' }}
+                    </p>
+                </div>
+
+                <!-- Corporate Actions -->
+                <div class="stats-section">
+                    <h2>Corporate Actions</h2>
+                    <h3>Recent Dividends</h3>
+                    <ul>
+                        {% if dividends and dividends|length > 0 %}
+                            {% for d in dividends %}
+                                <li>{{ d.date }}: ₹{{ '%.2f' % d.amount }}</li>
+                            {% endfor %}
+                        {% else %}
+                            <li>No recent dividends</li>
+                        {% endif %}
+                    </ul>
+                    <h3>Recent Splits</h3>
+                    <ul>
+                        {% if splits and splits|length > 0 %}
+                            {% for s in splits %}
+                                <li>{{ s.date }}: {{ s.ratio }}</li>
+                            {% endfor %}
+                        {% else %}
+                            <li>No recent splits</li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+
+    <script>
+        var dates = JSON.parse('{{ dates | tojson }}');
+        var prices = JSON.parse('{{ prices | tojson }}');
+        var predictedPrice = JSON.parse('{{ predicted_price | tojson }}');
+        var predictedDate = "Next Day";
+        var sma20 = JSON.parse('{{ sma20 | tojson }}');
+        var sma50 = JSON.parse('{{ sma50 | tojson }}');
+        var sma200 = JSON.parse('{{ sma200 | tojson }}');
+        var rsi = JSON.parse('{{ rsi | tojson }}');
+        var volumes = JSON.parse('{{ volumes | tojson }}');
+
+        // Chart instances for resize functionality
+        var stockChartInstance = null;
+        var rsiChartInstance = null;
+        var volumeChartInstance = null;
+        var macdChartInstance = null;
+
+        // Toggle chart minimize/maximize
+        function toggleChart(chartId) {
+            var container = document.getElementById(chartId + 'Container');
+            var button = document.getElementById(chartId + 'Btn');
+            
+            if (container.style.display === 'none') {
+                container.style.display = 'block';
+                button.textContent = 'Minimize';
+                // Resize chart after showing
+                setTimeout(() => {
+                    if (chartId === 'stockChart' && stockChartInstance) {
+                        stockChartInstance.resize();
+                    } else if (chartId === 'rsiChart' && rsiChartInstance) {
+                        rsiChartInstance.resize();
+                    }
+                }, 100);
+            } else {
+                container.style.display = 'none';
+                button.textContent = 'Maximize';
+            }
+        }
+
+        // Create gradient fills
+        const stockCtx = document.getElementById('stockChart').getContext('2d');
+        // Plugin: gradient background inside chart area
+        const chartAreaBg = {
+            id: 'chartAreaBg',
+            beforeDraw(chart, args, options) {
+                const { ctx, chartArea } = chart;
+                if (!chartArea || !options || !options.colors) return;
+                const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                for (const stop of options.colors) {
+                    gradient.addColorStop(stop[0], stop[1]);
+                }
+                ctx.save();
+                ctx.fillStyle = gradient;
+                ctx.fillRect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+                ctx.restore();
+            }
+        };
+        const stockGradient = stockCtx.createLinearGradient(0, 0, 0, 400);
+        stockGradient.addColorStop(0, 'rgba(52, 152, 219, 0.25)');
+        stockGradient.addColorStop(1, 'rgba(52, 152, 219, 0.0)');
+
+        const sma20Color = '#2ecc71';
+        const sma50Color = '#f1c40f';
+        const sma200Color = '#8e44ad';
+        const priceColor = '#2980b9';
+        const predictedColor = '#e74c3c';
+        const bbColor = 'rgba(52, 152, 219, 0.35)';
+        const macdColor = '#16a085';
+        const signalColor = '#e74c3c';
+        const histUp = 'rgba(46, 204, 113, 0.6)';
+        const histDown = 'rgba(231, 76, 60, 0.6)';
+
+        stockChartInstance = new Chart(stockCtx, {
+            type: 'line',
+            data: {
+                labels: [...dates, predictedDate],
+                datasets: [
+                    {
+                        label: "Close",
+                        data: prices,
+                        borderColor: priceColor,
+                        backgroundColor: stockGradient,
+                        fill: true,
+                        borderWidth: 2,
+                        tension: 0.25,
+                        pointRadius: 0,
+                        hoverRadius: 4
+                    },
+                    {
+                        label: "SMA 20",
+                        data: sma20,
+                        borderColor: sma20Color,
+                        spanGaps: true,
+                        fill: false,
+                        borderWidth: 1.5,
+                        tension: 0.15,
+                        pointRadius: 0
+                    },
+                    {
+                        label: "SMA 50",
+                        data: sma50,
+                        borderColor: sma50Color,
+                        spanGaps: true,
+                        fill: false,
+                        borderWidth: 1.5,
+                        tension: 0.15,
+                        pointRadius: 0
+                    },
+                    {
+                        label: "SMA 200",
+                        data: sma200,
+                        borderColor: sma200Color,
+                        spanGaps: true,
+                        fill: false,
+                        borderWidth: 1.5,
+                        tension: 0.15,
+                        pointRadius: 0
+                    },
+                    {
+                        label: "Predicted Price",
+                        data: [...Array(prices.length).fill(null), predictedPrice],
+                        borderColor: predictedColor,
+                        backgroundColor: predictedColor,
+                        pointRadius: 6,
+                        pointHoverRadius: 7,
+                        showLine: false
+                    },
+                    // Bollinger Bands placeholders, toggled later
+                    {
+                        label: 'BB Upper',
+                        data: [],
+                        borderColor: bbColor,
+                        borderWidth: 1,
+                        fill: false,
+                        hidden: true,
+                        pointRadius: 0
+                    },
+                    {
+                        label: 'BB Lower',
+                        data: [],
+                        borderColor: bbColor,
+                        borderWidth: 1,
+                        fill: '-1',
+                        backgroundColor: 'rgba(52,152,219,0.08)',
+                        hidden: true,
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    chartAreaBg: {
+                        colors: [
+                            [0, 'rgba(52, 152, 219, 0.12)'],
+                            [1, 'rgba(255,255,255,0.0)']
+                        ]
+                    },
+                    legend: { display: true, position: 'top', labels: { usePointStyle: true, color: '#2c3e50' } },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        backgroundColor: 'rgba(30, 39, 46, 0.9)',
+                        titleColor: '#ecf0f1',
+                        bodyColor: '#ecf0f1',
+                        borderColor: 'rgba(255,255,255,0.15)',
+                        borderWidth: 1,
+                        padding: 12,
+                        callbacks: {
+                            label: function(ctx) {
+                                if (ctx.dataset.label === 'Predicted Price') {
+                                    return 'Predicted: ₹' + Number(ctx.parsed.y).toFixed(2);
+                                }
+                                return ctx.dataset.label + ': ₹' + Number(ctx.parsed.y).toFixed(2);
+                            }
+                        }
+                    },
+                    zoom: {
+                        pan: { enabled: true, mode: 'xy', modifierKey: 'ctrl' },
+                        zoom: {
+                            wheel: { enabled: true, modifierKey: 'ctrl' },
+                            pinch: { enabled: true },
+                            mode: 'xy'
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(0,0,0,0.05)' },
+                        ticks: {
+                            color: '#34495e',
+                            callback: function(value, index, values) {
+                                var date = new Date(this.chart.data.labels[index]);
+                                return (date.getMonth() + 1) + '/' + date.getDate();
+                            }
+                        }
+                    },
+                    y: {
+                        grid: { color: 'rgba(0,0,0,0.06)' },
+                        ticks: {
+                            color: '#34495e',
+                            callback: function(value) { return '₹' + value; }
+                        }
+                    }
+                }
+            },
+            plugins: [chartAreaBg]
+        });
+
+        // Volume chart
+        const volumeCanvas = document.getElementById('volumeChart');
+        const volumeSection = volumeCanvas.closest('.chart-section');
+        const volumeCtx = volumeCanvas.getContext('2d');
+        const volumeValues = (volumes || []).map(v => (v == null || isNaN(v)) ? 0 : Number(v));
+        const hasVolume = volumeValues.some(v => v > 0);
+        if (!hasVolume) {
+            volumeSection.style.display = 'none';
+        } else {
+            const volumeColors = prices.map((p, i) => i === 0 ? 'rgba(52,152,219,0.6)' : (prices[i] >= prices[i-1] ? 'rgba(46, 204, 113, 0.7)' : 'rgba(231, 76, 60, 0.7)'));
+            volumeChartInstance = new Chart(volumeCtx, {
+                type: 'bar',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'Volume',
+                        data: volumeValues,
+                        backgroundColor: volumeColors,
+                        borderWidth: 0,
+                        barThickness: 'flex',
+                        maxBarThickness: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        chartAreaBg: { colors: [[0,'rgba(0,0,0,0.02)'], [1,'rgba(0,0,0,0)']] },
+                        legend: { display: false },
+                        tooltip: { mode: 'index', intersect: false }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                callback: function(value, index) {
+                                    var date = new Date(this.chart.data.labels[index]);
+                                    return (date.getMonth() + 1) + '/' + date.getDate();
+                                }
+                            }
+                        },
+                        y: {
+                            grid: { color: 'rgba(0,0,0,0.06)' },
+                            ticks: {
+                                callback: function(v){
+                                    if (v >= 1e7) return (v/1e7).toFixed(1) + 'Cr';
+                                    if (v >= 1e5) return (v/1e5).toFixed(1) + 'L';
+                                    if (v >= 1e3) return (v/1e3).toFixed(0) + 'K';
+                                    return v;
+                                }
+                            }
+                        }
+                    },
+                    plugins: { zoom: { pan: { enabled: true, mode: 'x', modifierKey: 'ctrl' }, zoom: { wheel: { enabled: true, modifierKey: 'ctrl' }, pinch: { enabled: true }, mode: 'x' } } }
+                },
+                plugins: [chartAreaBg]
+            });
+        }
+
+        // RSI chart
+        var rsiCtx = document.getElementById('rsiChart').getContext('2d');
+        // Plugin to draw RSI bands (30/70) and shaded regions
+        const rsiBands = {
+            id: 'rsiBands',
+            afterDraw(chart, args, options) {
+                const { ctx, chartArea, scales } = chart;
+                if (!chartArea) return;
+                const y30 = scales.y.getPixelForValue(30);
+                const y70 = scales.y.getPixelForValue(70);
+
+                // Shade oversold (0-30)
+                ctx.save();
+                ctx.fillStyle = 'rgba(46, 204, 113, 0.10)';
+                ctx.fillRect(chartArea.left, y30, chartArea.right - chartArea.left, chartArea.bottom - y30);
+                ctx.restore();
+
+                // Shade overbought (70-100)
+                ctx.save();
+                ctx.fillStyle = 'rgba(231, 76, 60, 0.10)';
+                ctx.fillRect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, y70 - chartArea.top);
+                ctx.restore();
+
+                // 30 line
+                ctx.save();
+                ctx.strokeStyle = 'rgba(46, 204, 113, 0.6)';
+                ctx.setLineDash([6, 4]);
+                ctx.beginPath();
+                ctx.moveTo(chartArea.left, y30);
+                ctx.lineTo(chartArea.right, y30);
+                ctx.stroke();
+                ctx.restore();
+
+                // 70 line
+                ctx.save();
+                ctx.strokeStyle = 'rgba(231, 76, 60, 0.6)';
+                ctx.setLineDash([6, 4]);
+                ctx.beginPath();
+                ctx.moveTo(chartArea.left, y70);
+                ctx.lineTo(chartArea.right, y70);
+                ctx.stroke();
+                ctx.restore();
+            }
+        };
+
+        rsiChartInstance = new Chart(rsiCtx, {
+            type: 'line',
+            data: {
+                labels: dates,
+                datasets: [
+                    {
+                        label: 'RSI (14)',
+                        data: rsi,
+                        borderColor: '#e67e22',
+                        backgroundColor: 'rgba(230, 126, 34, 0.15)',
+                        fill: true,
+                        spanGaps: true,
+                        tension: 0.25,
+                        borderWidth: 2,
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    chartAreaBg: {
+                        colors: [
+                            [0, 'rgba(231, 76, 60, 0.10)'],
+                            [0.5, 'rgba(255,255,255,0.0)'],
+                            [1, 'rgba(46, 204, 113, 0.10)']
+                        ]
+                    },
+                    legend: { display: true, position: 'top', labels: { usePointStyle: true, color: '#2c3e50' } },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        backgroundColor: 'rgba(30, 39, 46, 0.9)',
+                        titleColor: '#ecf0f1',
+                        bodyColor: '#ecf0f1',
+                        borderColor: 'rgba(255,255,255,0.15)',
+                        borderWidth: 1,
+                        padding: 12
+                    },
+                    zoom: {
+                        pan: { enabled: true, mode: 'x', modifierKey: 'ctrl' },
+                        zoom: {
+                            wheel: { enabled: true, modifierKey: 'ctrl' },
+                            pinch: { enabled: true },
+                            mode: 'x'
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(0,0,0,0.05)' },
+                        ticks: {
+                            color: '#34495e',
+                            callback: function(value, index, values) {
+                                var date = new Date(this.chart.data.labels[index]);
+                                return (date.getMonth() + 1) + '/' + date.getDate();
+                            }
+                        }
+                    },
+                    y: {
+                        suggestedMin: 0,
+                        suggestedMax: 100,
+                        ticks: { color: '#34495e' }
+                    }
+                },
+                interaction: { intersect: false, mode: 'nearest' }
+            },
+            plugins: [chartAreaBg, rsiBands]
+        });
+        
+        // Bollinger Bands and MACD calculations
+        function calcSMA(arr, period) {
+            const out = Array(arr.length).fill(null);
+            let sum = 0;
+            for (let i = 0; i < arr.length; i++) {
+                const v = arr[i];
+                sum += (v ?? 0);
+                if (i >= period) sum -= (arr[i - period] ?? 0);
+                if (i >= period - 1) out[i] = sum / period;
+            }
+            return out;
+        }
+        function calcStd(arr, meanArr, period) {
+            const out = Array(arr.length).fill(null);
+            for (let i = period - 1; i < arr.length; i++) {
+                let s = 0, n = 0;
+                for (let j = i - period + 1; j <= i; j++) {
+                    if (arr[j] != null && meanArr[i] != null) { s += Math.pow(arr[j] - meanArr[i], 2); n++; }
+                }
+                out[i] = n > 0 ? Math.sqrt(s / n) : null;
+            }
+            return out;
+        }
+        function ema(arr, period) {
+            const k = 2 / (period + 1);
+            const out = Array(arr.length).fill(null);
+            let prev = null;
+            for (let i = 0; i < arr.length; i++) {
+                const v = arr[i];
+                if (v == null) { out[i] = prev; continue; }
+                prev = prev == null ? v : (v - prev) * k + prev;
+                out[i] = prev;
+            }
+            return out;
+        }
+        function calcMACD(arr, fast=12, slow=26, signal=9) {
+            const emaFast = ema(arr, fast);
+            const emaSlow = ema(arr, slow);
+            const macd = arr.map((_, i) => (emaFast[i] != null && emaSlow[i] != null) ? (emaFast[i] - emaSlow[i]) : null);
+            const signalArr = ema(macd.map(v => v==null?0:v), signal);
+            const hist = macd.map((v, i) => (v!=null && signalArr[i]!=null) ? (v - signalArr[i]) : null);
+            return { macd, signal: signalArr, hist };
+        }
+
+        function toggleBB(b) {
+            const period = 20, mult = 2;
+            const mean = calcSMA(prices, period);
+            const std = calcStd(prices, mean, period);
+            const upper = mean.map((m, i) => (m!=null && std[i]!=null) ? m + mult * std[i] : null);
+            const lower = mean.map((m, i) => (m!=null && std[i]!=null) ? m - mult * std[i] : null);
+            const ds = stockChartInstance.data.datasets;
+            // BB datasets are last two
+            ds[ds.length-2].data = upper;
+            ds[ds.length-2].hidden = !b;
+            ds[ds.length-1].data = lower;
+            ds[ds.length-1].hidden = !b;
+            stockChartInstance.update('none');
+        }
+
+        function ensureMACDChart() {
+            if (macdChartInstance) return macdChartInstance;
+            const ctx = document.getElementById('macdChart').getContext('2d');
+            macdChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: dates, datasets: [] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        chartAreaBg: { colors: [[0,'rgba(0,0,0,0.02)'], [1,'rgba(0,0,0,0)']] },
+                        legend: { display: true, position: 'top', labels: { usePointStyle: true } },
+                        zoom: { pan: { enabled: true, mode: 'x', modifierKey: 'ctrl' }, zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'x' } }
+                    },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { grid: { color: 'rgba(0,0,0,0.06)' } }
+                    }
+                },
+                plugins: [chartAreaBg]
+            });
+            return macdChartInstance;
+        }
+
+        function toggleMACD(show) {
+            const section = document.getElementById('macdSection');
+            section.style.display = show ? 'block' : 'none';
+            if (!show) return;
+            const { macd, signal, hist } = calcMACD(prices);
+            const ctx = ensureMACDChart();
+            ctx.data.labels = dates;
+            ctx.data.datasets = [
+                { type: 'line', label: 'MACD', data: macd, borderColor: macdColor, borderWidth: 2, pointRadius: 0, tension: 0.15, fill: false },
+                { type: 'line', label: 'Signal', data: signal, borderColor: signalColor, borderWidth: 1.5, pointRadius: 0, tension: 0.15, fill: false },
+                { type: 'bar', label: 'Histogram', data: hist, backgroundColor: hist.map(v => v>=0? histUp: histDown), borderWidth: 0 }
+            ];
+            ctx.update('none');
+        }
+
+        document.getElementById('toggleBB').addEventListener('change', function(e){ toggleBB(e.target.checked); });
+        document.getElementById('toggleMACD').addEventListener('change', function(e){ toggleMACD(e.target.checked); });
+        function resetZoom(chartId) {
+            if (chartId === 'stockChart' && stockChartInstance) {
+                stockChartInstance.resetZoom();
+            }
+            if (chartId === 'rsiChart' && rsiChartInstance) {
+                rsiChartInstance.resetZoom();
+            }
+        }
+
+        // Theme toggle + persistence: switches body class, updates charts, stores preference
+        const themeBtn = document.getElementById('themeToggle');
+        // Initialize from localStorage
+        const storedTheme = localStorage.getItem('theme') || 'light';
+        if (storedTheme === 'dark') {
+            document.body.classList.add('dark');
+            themeBtn.textContent = 'Light Mode';
+        }
+        function applyThemeToCharts() {
+            const isDark = document.body.classList.contains('dark');
+            const axisColor = isDark ? '#dfe6e9' : '#34495e';
+            const legendColor = isDark ? '#ecf0f1' : '#2c3e50';
+
+            // Update stock chart colors
+            stockChartInstance.options.scales.x.ticks.color = axisColor;
+            stockChartInstance.options.scales.y.ticks.color = axisColor;
+            stockChartInstance.options.plugins.legend.labels.color = legendColor;
+            stockChartInstance.update('none');
+
+            // Update RSI chart colors
+            rsiChartInstance.options.scales.x.ticks.color = axisColor;
+            rsiChartInstance.options.scales.y.ticks.color = axisColor;
+            rsiChartInstance.options.plugins.legend.labels.color = legendColor;
+            rsiChartInstance.update('none');
+
+            // Update Volume chart
+            if (volumeChartInstance) {
+                volumeChartInstance.options.scales.x.ticks.color = axisColor;
+                volumeChartInstance.options.scales.y.ticks.color = axisColor;
+                volumeChartInstance.update('none');
+            }
+
+            // Update MACD chart
+            if (macdChartInstance) {
+                macdChartInstance.options.scales.x.ticks.color = axisColor;
+                macdChartInstance.options.scales.y.ticks.color = axisColor;
+                macdChartInstance.options.plugins.legend.labels.color = legendColor;
+                macdChartInstance.update('none');
+            }
+        }
+        applyThemeToCharts();
+
+        themeBtn.addEventListener('click', () => {
+            const nowDark = document.body.classList.toggle('dark');
+            localStorage.setItem('theme', nowDark ? 'dark' : 'light');
+            themeBtn.textContent = nowDark ? 'Light Mode' : 'Dark Mode';
+            applyThemeToCharts();
+        });
+    </script>
+
+            <!-- Fundamentals Section -->
+            <div class="fundamentals-section">
+                <h2>Fundamentals</h2>
+                <ul>
+                    <li><strong>Market Cap:</strong> 
+                        {% if fundamentals.market_cap and fundamentals.market_cap != 'N/A' %}
+                            {{ fundamentals.market_cap }}
+                        {% else %}
+                            <span style="color: #999; font-style: italic;">Data not available</span>
+                        {% endif %}
+                    </li>
+                    <li><strong>P/E Ratio:</strong> 
+                        {% if fundamentals.pe and fundamentals.pe != 'N/A' %}
+                            {{ fundamentals.pe }}
+                        {% else %}
+                            <span style="color: #999; font-style: italic;">Data not available</span>
+                        {% endif %}
+                    </li>
+                    <li><strong>EPS (TTM):</strong> 
+                        {% if fundamentals.eps and fundamentals.eps != 'N/A' %}
+                            ₹{{ "%.2f" % fundamentals.eps }}
+                        {% else %}
+                            <span style="color: #999; font-style: italic;">Data not available</span>
+                        {% endif %}
+                    </li>
+                    <li><strong>Dividend Yield:</strong> 
+                        {% if fundamentals.dividend_yield and fundamentals.dividend_yield != 'N/A' %}
+                            {{ "%.2f" % fundamentals.dividend_yield }}%
+                        {% else %}
+                            <span style="color: #999; font-style: italic;">Data not available</span>
+                        {% endif %}
+                    </li>
+                    <li><strong>Currency:</strong> {{ fundamentals.currency if fundamentals.currency and fundamentals.currency != 'N/A' else 'INR' }}</li>
+                    <li><strong>Next Earnings:</strong> 
+                        {% if earnings_date and earnings_date != 'N/A' %}
+                            {{ earnings_date }}
+                            {% if calendar_url %} (<a href="{{ calendar_url }}" target="_blank" style="color: #e74c3c; text-decoration: none;">View Calendar</a>){% endif %}
+                        {% else %}
+                            <span style="color: #999; font-style: italic;">Data not available</span>
+                        {% endif %}
+                    </li>
+                    {% if fundamentals.sector and fundamentals.sector != 'N/A' %}
+                    <li><strong>Sector:</strong> {{ fundamentals.sector }}</li>
+                    {% endif %}
+                    {% if fundamentals.industry and fundamentals.industry != 'N/A' %}
+                    <li><strong>Industry:</strong> {{ fundamentals.industry }}</li>
+                    {% endif %}
+                </ul>
+                {% if not fundamentals.market_cap or fundamentals.market_cap == 'N/A' %}
+                <p style="margin-top: 15px; padding: 10px; background: #fff3cd; border-left: 4px solid #ffc107; color: #856404; font-size: 0.9em;">
+                    <strong>Note:</strong> Some fundamental data may not be available for this stock. This could be due to the stock being newly listed, delisted, or having limited financial data.
+                </p>
+                {% endif %}
+            </div>
+
+            <a href="/" class="back-btn">← Back to Predictions</a>
+        </div>
+    </div>
+</body>
+</html>

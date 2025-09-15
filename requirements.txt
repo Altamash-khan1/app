@@ -1,0 +1,14 @@
+flask
+flask-login
+flask-sqlalchemy
+flask-wtf
+wtforms
+email-validator
+werkzeug
+tensorflow
+yfinance
+pandas
+numpy
+matplotlib
+scikit-learn
+
